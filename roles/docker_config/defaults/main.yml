@@ -1,0 +1,35 @@
+---
+# Docker itself is already installed on UGOS (docker-ce from the official Debian repo);
+# this role only checks it and manages the containers declared below with Docker Compose.
+
+docker_config_stack_dir: /volume1/docker/compose
+docker_config_project_name: nas
+# Pull newer images on every run (the images use the "latest" tag). Keep false for idempotent runs.
+docker_config_pull: false
+
+# Name used by the container that UGOS created originally, kept so existing references still work.
+docker_config_plex_container_name: linuxserver_plex-1
+docker_config_plex_image: linuxserver/plex:latest
+docker_config_plex_puid: 1000
+docker_config_plex_pgid: 10
+docker_config_plex_tz: Europe/Madrid
+docker_config_plex_user: sardaukar
+docker_config_plex_cap_add:
+  - AUDIT_CONTROL
+docker_config_plex_devices:
+  - /dev/dri:/dev/dri
+docker_config_plex_volumes:
+  - /volume1/Media1/config:/config
+  - /volume3/Media3/Anime:/anime
+  - /volume1/Media1/movies:/movies
+  - /volume2/Media2/movies:/movies2
+  - /volume1/Media1/music:/music
+  - /volume1/Media1/pictures:/pictures
+  - /volume1/Media1/other:/other
+  - /volume2/Media2/other:/other2
+  - /volume2/Media2/downloads:/torrents
+
+# Optional one-time token to claim the server in your Plex account (https://plex.tv/claim, valid 4 minutes).
+# It is only needed on a fresh install, so it is not stored in the repository. If you ever need it, define it
+# encrypted in inventory/group_vars/nas/vars.yml (ansible-vault encrypt_string) and it will be passed through.
+docker_config_plex_claim: ""

@@ -1,0 +1,61 @@
+---
+- name: check that docker is installed
+  ansible.builtin.command: docker compose version
+  become: true
+  register: docker_config_compose_version
+  changed_when: false
+  check_mode: false
+
+# UGOS starts docker itself at boot (the unit is not enabled in systemd), so only make sure it is running
+- name: make sure the docker service is running
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+  become: true
+
+- name: create the compose directory
+  ansible.builtin.file:
+    path: "{{ docker_config_stack_dir }}"
+    state: directory
+    mode: "0750"
+  become: true
+
+- name: install the compose file
+  ansible.builtin.template:
+    src: docker-compose.yml.j2
+    dest: "{{ docker_config_stack_dir }}/docker-compose.yml"
+    owner: root
+    group: root
+    mode: "0600"   # may contain PLEX_CLAIM
+  become: true
+  register: docker_config_compose_file
+
+# The container was originally created by UGOS (no compose labels). Compose cannot take over a
+# container it did not create, so it is removed once; all its data lives in the bind mounts.
+- name: look for an existing plex container
+  ansible.builtin.command: >-
+    docker container inspect {{ docker_config_plex_container_name }}
+    --format '{{ '{{' }} index .Config.Labels "com.docker.compose.project" {{ '}}' }}'
+  become: true
+  register: docker_config_plex_inspect
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: remove the plex container not managed by compose
+  community.docker.docker_container:
+    name: "{{ docker_config_plex_container_name }}"
+    state: absent
+  become: true
+  when:
+    - docker_config_plex_inspect.rc == 0
+    - docker_config_plex_inspect.stdout | trim != docker_config_project_name
+
+- name: start the containers
+  community.docker.docker_compose_v2:
+    project_src: "{{ docker_config_stack_dir }}"
+    project_name: "{{ docker_config_project_name }}"
+    state: present
+    pull: "{{ 'always' if docker_config_pull else 'missing' }}"
+  become: true
+  when: not ansible_check_mode   # the compose directory does not exist yet in check mode

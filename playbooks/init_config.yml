@@ -12,3 +12,6 @@
     - name: Clone the steam-os ansible repository
       ansible.builtin.include_role:
         name: ansible_repo
+    - name: Configure docker containers
+      ansible.builtin.include_role:
+        name: docker_config

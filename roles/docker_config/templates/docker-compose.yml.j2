@@ -1,0 +1,30 @@
+# {{ ansible_managed }}
+name: {{ docker_config_project_name }}
+
+services:
+  plex:
+    image: {{ docker_config_plex_image }}
+    container_name: {{ docker_config_plex_container_name }}
+    network_mode: host
+    restart: always
+    environment:
+      PUID: "{{ docker_config_plex_puid }}"
+      PGID: "{{ docker_config_plex_pgid }}"
+      TZ: {{ docker_config_plex_tz }}
+      VERSION: docker
+      PLEX_MEDIA_SERVER_USER: {{ docker_config_plex_user }}
+{% if docker_config_plex_claim | length > 0 %}
+      PLEX_CLAIM: "{{ docker_config_plex_claim }}"
+{% endif %}
+    cap_add:
+{% for cap in docker_config_plex_cap_add %}
+      - {{ cap }}
+{% endfor %}
+    devices:
+{% for device in docker_config_plex_devices %}
+      - {{ device }}
+{% endfor %}
+    volumes:
+{% for volume in docker_config_plex_volumes %}
+      - {{ volume }}
+{% endfor %}
