@@ -1,0 +1,54 @@
+---
+- name: install system packages
+  ansible.builtin.apt:
+    name: "{{ ansible_controller_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: create ansible directory
+  ansible.builtin.file:
+    path: "{{ ansible_controller_dir }}"
+    state: directory
+    mode: "0755"
+
+# state: present -> pip only installs when missing, so re-runs change nothing
+- name: install ansible in a virtualenv
+  ansible.builtin.pip:
+    name: "{{ ansible_controller_pip_packages }}"
+    virtualenv: "{{ ansible_controller_venv }}"
+    virtualenv_command: /usr/bin/python3 -m venv
+    state: present
+
+- name: copy collections requirements
+  ansible.builtin.copy:
+    src: "{{ ansible_controller_requirements_src }}"
+    dest: "{{ ansible_controller_dir }}/requirements.yml"
+    mode: "0644"
+
+- name: install ansible collections
+  ansible.builtin.command: >-
+    {{ ansible_controller_venv }}/bin/ansible-galaxy collection install
+    -r {{ ansible_controller_dir }}/requirements.yml
+    -p {{ ansible_controller_collections_dir }}
+  register: ansible_controller_galaxy
+  # galaxy prints "Nothing to do" when every pinned collection is already there
+  changed_when: "'Installing' in ansible_controller_galaxy.stdout"
+
+- name: install environment file
+  ansible.builtin.template:
+    src: env.sh.j2
+    dest: "{{ ansible_controller_env_file }}"
+    mode: "0644"
+
+- name: check ansible runs
+  ansible.builtin.command: "{{ ansible_controller_venv }}/bin/ansible --version"
+  register: ansible_controller_version
+  changed_when: false
+  when: not ansible_check_mode
+
+- name: show installed ansible version
+  ansible.builtin.debug:
+    msg: "{{ ansible_controller_version.stdout_lines[0] }}"
+  when: not ansible_check_mode

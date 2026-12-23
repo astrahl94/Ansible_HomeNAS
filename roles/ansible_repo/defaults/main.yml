@@ -1,0 +1,15 @@
+---
+ansible_repo_packages:
+  - git
+
+ansible_repo_url: git@github.com:astrahl94/Ansible_SteamOS.git
+ansible_repo_dest: "{{ ansible_facts.user_dir }}/ansible/Ansible_SteamOS"
+
+# Key the NAS uses to talk to GitHub. The private key comes from the vault (git_ssh_private_key
+# in group_vars); the public key is derived from it on the NAS.
+ansible_repo_ssh_dir: "{{ ansible_facts.user_dir }}/.ssh"
+ansible_repo_ssh_key: "{{ ansible_repo_ssh_dir }}/id_ed25519"
+
+# GitHub's published ed25519 host key (pinned instead of trusting the first connection).
+# Fingerprint: SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU
+ansible_repo_github_host_key: "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl"

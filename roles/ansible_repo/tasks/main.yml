@@ -1,0 +1,58 @@
+---
+# UGOS (UGREEN NAS) is Debian-based, so git comes from the regular apt repositories
+- name: install git
+  ansible.builtin.apt:
+    name: "{{ ansible_repo_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+  become: true
+
+- name: check the ssh private key is provided
+  ansible.builtin.assert:
+    that: git_ssh_private_key is defined and git_ssh_private_key | length > 0
+    fail_msg: "git_ssh_private_key must be defined (vault-encrypted) in group_vars."
+  no_log: true
+
+- name: ensure ssh directory exists
+  ansible.builtin.file:
+    path: "{{ ansible_repo_ssh_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: install ssh private key
+  ansible.builtin.copy:
+    content: "{{ git_ssh_private_key | trim }}\n"
+    dest: "{{ ansible_repo_ssh_key }}"
+    mode: "0600"
+  no_log: true
+
+# ssh-keygen -y prints the public key of a private key; only run it when the .pub is missing
+- name: derive ssh public key
+  ansible.builtin.shell: ssh-keygen -y -f "{{ ansible_repo_ssh_key }}" > "{{ ansible_repo_ssh_key }}.pub"
+  args:
+    creates: "{{ ansible_repo_ssh_key }}.pub"
+
+- name: trust the GitHub host key
+  ansible.builtin.known_hosts:
+    name: github.com
+    key: "{{ ansible_repo_github_host_key }}"
+    path: "{{ ansible_repo_ssh_dir }}/known_hosts"
+    state: present
+
+- name: create repository parent directory
+  ansible.builtin.file:
+    path: "{{ ansible_repo_dest | dirname }}"
+    state: directory
+    mode: "0755"
+
+# Pulls new commits on re-runs (changed only when there is something new);
+# local modifications are never discarded (force: false).
+- name: clone the repository
+  ansible.builtin.git:
+    repo: "{{ ansible_repo_url }}"
+    dest: "{{ ansible_repo_dest }}"
+    update: true
+    force: false
+    key_file: "{{ ansible_repo_ssh_key }}"
+    accept_hostkey: false

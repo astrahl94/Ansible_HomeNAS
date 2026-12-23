@@ -1,0 +1,22 @@
+---
+# System packages (Debian 12 / UGOS). python3-venv and python3-pip are missing by default;
+# sshpass lets Ansible connect with a password until the SSH key is deployed.
+ansible_controller_packages:
+  - python3-venv
+  - python3-pip
+  - sshpass
+  - rsync
+
+# Everything lives under the connection user's home, so it survives system updates better
+# than anything installed system-wide and needs no root outside of apt.
+ansible_controller_dir: "{{ ansible_facts.user_dir }}/ansible"
+ansible_controller_venv: "{{ ansible_controller_dir }}/venv"
+ansible_controller_collections_dir: "{{ ansible_controller_dir }}/collections"
+ansible_controller_env_file: "{{ ansible_controller_dir }}/env.sh"
+
+# Not pinned on purpose: pip picks the newest release that supports the NAS Python (3.11).
+ansible_controller_pip_packages:
+  - ansible
+
+# Same collections as the steam-os repository (this repo's requirements.yml mirrors it)
+ansible_controller_requirements_src: "{{ playbook_dir }}/../requirements.yml"

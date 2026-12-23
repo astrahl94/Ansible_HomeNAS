@@ -1,0 +1,14 @@
+---
+- name: Configure the NAS
+  hosts: nas
+  gather_facts: true
+  tasks:
+    - name: Configure ssh
+      ansible.builtin.include_role:
+        name: ssh_config
+    - name: Configure ansible controller
+      ansible.builtin.include_role:
+        name: ansible_controller
+    - name: Clone the steam-os ansible repository
+      ansible.builtin.include_role:
+        name: ansible_repo

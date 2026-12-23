@@ -1,0 +1,7 @@
+---
+- name: Test NAS connectivity
+  hosts: nas
+  gather_facts: false
+  tasks:
+    - name: Check Ansible connectivity
+      ansible.builtin.ping:

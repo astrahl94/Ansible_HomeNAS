@@ -1,0 +1,18 @@
+---
+- name: Validate SSH public key variable
+  ansible.builtin.assert:
+    that:
+      - ssh_access_public_key | length > 0
+      - ssh_access_public_key.startswith('ssh-') or ssh_access_public_key.startswith('ecdsa-')
+    fail_msg: "A valid SSH public key must be provided."
+  no_log: true
+
+# Runs as the connection user, so neither sudo nor a hard-coded home path is needed:
+# manage_dir creates ~/.ssh (0700) and authorized_keys (0600) for that user.
+- name: Deploy SSH public key
+  ansible.posix.authorized_key:
+    user: "{{ ssh_access_user }}"
+    key: "{{ ssh_access_public_key }}"
+    state: present
+    manage_dir: true
+    exclusive: false
