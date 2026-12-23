@@ -8,6 +8,7 @@ Ansible configuration for my home NAS (`usgos_pro`).
 ansible.cfg              Ansible configuration (inventory, roles, collections, logging)
 requirements.yml         Ansible Galaxy collections (same set as the steam-os repository)
 macos_install.sh         Installs Homebrew, Python and Ansible (venv) plus the collections on a Mac
+linux_install.sh         Installs Python, sshpass and Ansible (venv) plus the collections on Linux (apt, dnf, pacman, zypper)
 inventory/
   hosts.yml              Managed hosts: the NAS (`usgos_pro`, group `nas`)
   group_vars/nas/        Variables for the NAS; secrets go encrypted with ansible-vault
@@ -23,7 +24,8 @@ roles/
 ## Usage
 
 ```bash
-./macos_install.sh
+./macos_install.sh   # macOS
+./linux_install.sh   # Linux
 ANSIBLE_CONFIG="$PWD/ansible.cfg" .venv/bin/ansible-playbook playbooks/init_config.yml
 ```
 
